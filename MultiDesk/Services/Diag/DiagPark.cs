@@ -25,7 +25,7 @@ namespace MultiDesk.Services
             public IntPtr Hwnd;
             public string Title;
             public int Level;
-            public int DueTick;
+            public long DueTick;
             public DiagWinState Parked;
             public string MinimizedBy;
         }
@@ -35,7 +35,7 @@ namespace MultiDesk.Services
         private const int RepeatWindowMs = 10000;
 
         private static readonly Dictionary<IntPtr, DiagWinState> AtPark = new Dictionary<IntPtr, DiagWinState>();
-        private static readonly Dictionary<IntPtr, int> LastSaid = new Dictionary<IntPtr, int>();
+        private static readonly Dictionary<IntPtr, long> LastSaid = new Dictionary<IntPtr, long>();
         private static readonly List<Pending> Waiting = new List<Pending>();
         private static DispatcherTimer _settle;
 
@@ -120,10 +120,10 @@ namespace MultiDesk.Services
                 var key = new IntPtr(hwnd.ToInt64() ^ label.GetHashCode());
                 lock (LastSaid)
                 {
-                    int last;
-                    if (LastSaid.TryGetValue(key, out last) && Environment.TickCount - last < RepeatWindowMs)
+                    long last;
+                    if (LastSaid.TryGetValue(key, out last) && Clock.Now - last < RepeatWindowMs)
                         return false;
-                    LastSaid[key] = Environment.TickCount;
+                    LastSaid[key] = Clock.Now;
                     return true;
                 }
             }
@@ -162,7 +162,7 @@ namespace MultiDesk.Services
                         Hwnd = w.Hwnd,
                         Title = w.Title,
                         Level = level,
-                        DueTick = Environment.TickCount + SettleMs,
+                        DueTick = Clock.Now + SettleMs,
                         Parked = parked
                     });
                 }
@@ -221,7 +221,7 @@ namespace MultiDesk.Services
                 {
                     for (int i = Waiting.Count - 1; i >= 0; i--)
                     {
-                        if (Environment.TickCount - Waiting[i].DueTick < 0) continue;
+                        if (Clock.Now - Waiting[i].DueTick < 0) continue;
                         due.Add(Waiting[i]);
                         Waiting.RemoveAt(i);
                     }

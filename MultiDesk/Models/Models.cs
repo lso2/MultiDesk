@@ -316,6 +316,11 @@ namespace MultiDesk.Models
         internal int ParkEscalation { get; set; }
         internal int ParkedWith { get; set; } = -1;
 
+        // True while MultiDesk itself holds this window hidden (hide mode, or hidden by a session that
+        // was killed). A hidden window without it was hidden by its own app, for example to the tray,
+        // and MultiDesk never shows it.
+        internal bool HiddenByMultiDesk { get; set; }
+
         // The exact screen rectangle this window sat at when position-parked (ParkedWith 0), restored
         // in full, size included, on return. Internal, not public: RECT nests inside the internal
         // NativeMethods class, and a public property cannot expose a less accessible type.

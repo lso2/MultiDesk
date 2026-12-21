@@ -30,7 +30,7 @@ namespace MultiDesk.Services
 
         private static Dictionary<IntPtr, Slot> _last;
         private static string _cause;
-        private static int _causeTick;
+        private static long _causeTick;
 
         public static void Arm() { DiagChannels.Arm(DiagChannels.Order); }
 
@@ -39,9 +39,9 @@ namespace MultiDesk.Services
         public static void Declare(string cause)
         {
             if (cause == null || !Diag.Enabled) return;
-            if (_cause == null || Environment.TickCount - _causeTick >= CauseWindowMs) _cause = cause;
+            if (_cause == null || Clock.Now - _causeTick >= CauseWindowMs) _cause = cause;
             else if (_cause.IndexOf(cause, StringComparison.Ordinal) < 0) _cause = Chain(_cause, cause);
-            _causeTick = Environment.TickCount;
+            _causeTick = Clock.Now;
         }
 
         // The chain keeps the newest causes and drops the oldest, so it stays readable and can never
@@ -67,7 +67,7 @@ namespace MultiDesk.Services
                 if (diff == null) return;
                 _last = now;
 
-                bool declared = _cause != null && Environment.TickCount - _causeTick < CauseWindowMs;
+                bool declared = _cause != null && Clock.Now - _causeTick < CauseWindowMs;
                 if (declared)
                 {
                     Diag.Write(DiagChannels.Order, "reordered", "cause=" + _cause + " | " + diff);
@@ -78,7 +78,7 @@ namespace MultiDesk.Services
                 DiagBug.Report("icon-order-changed-with-no-cause", "pane",
                     diff + " | last-recorded-cause=" + (_cause ?? "none")
                     + " age=" + (_cause == null ? "n/a"
-                        : (Environment.TickCount - _causeTick).ToString(CultureInfo.InvariantCulture) + "ms"));
+                        : (Clock.Now - _causeTick).ToString(CultureInfo.InvariantCulture) + "ms"));
             }
             catch { }
         }

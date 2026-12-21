@@ -150,9 +150,10 @@ namespace MultiDesk.Services
                     // on the next launch without also starting to grab every window in the system that
                     // is off screen for a reason of its own, an ordinary app minimized to the tray or a
                     // shell helper window among them.
-                    if (!onScreen && !_desktops.HasPendingPlacementFor(exe, title)) continue;
+                    // A visible window in parked territory was put there by MultiDesk and is always let in.
+                    if (!onScreen && !_desktops.StandsAtPark(h) && !_desktops.HasPendingPlacementFor(exe, title)) continue;
                     if (!IsAppWindow(h, !onScreen)) continue;
-                    _desktops.EnsureWindow(h, title, pid, exe);
+                    _desktops.EnsureWindow(h, title, pid, exe, !onScreen);
                 }
 
                 int active = _desktops.ActiveIndex;
@@ -166,7 +167,8 @@ namespace MultiDesk.Services
                     // progress dialog). We never hide active-desktop windows, so drop it. Windows on other
                     // desktops are the ones we hid, so leave them. Skip right after a switch while the async
                     // show/hide settles, so a window being revealed is not mistaken for one going away.
-                    if (!settling && w.DesktopIndex == active && !NM.IsWindowVisible(w.Hwnd) && !NM.IsIconic(w.Hwnd))
+                    // An app can hide its window while minimized, so the minimized state is not checked.
+                    if (!settling && w.DesktopIndex == active && !NM.IsWindowVisible(w.Hwnd))
                         dead.Add(w.Hwnd);
                 }
                 foreach (var h in dead) _desktops.RemoveWindow(h);

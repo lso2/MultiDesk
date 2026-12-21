@@ -54,6 +54,12 @@ namespace MultiDesk.Services
             return AtPark(ref r);
         }
 
+        /// <summary>True for a visible window standing in parked territory.</summary>
+        public bool StandsAtPark(IntPtr hwnd)
+        {
+            return NM.IsWindowVisible(hwnd) && !NM.IsIconic(hwnd) && AtParkNow(hwnd);
+        }
+
         // A visible, centered position at the window's own current size, for a window whose true
         // rectangle is lost information (parked by a session that was killed before restoring it).
         private static NM.RECT FallbackRect(NM.RECT current)
@@ -129,10 +135,11 @@ namespace MultiDesk.Services
                         if (w.Hwnd == IntPtr.Zero || !NM.IsWindow(w.Hwnd)) continue;
                         // A restore is owed (ParkedWith set), or the window stands in parked
                         // territory anyway (orphan of a killed session), or it is genuinely hidden
-                        // (level 2, or left over from hide mode).
+                        // by MultiDesk (left over from hide mode or from a killed session).
+                        bool owedShow = w.HiddenByMultiDesk && !NM.IsWindowVisible(w.Hwnd);
                         bool needsShow = park
-                            ? (w.ParkedWith >= 0 || !NM.IsWindowVisible(w.Hwnd) || AtParkNow(w.Hwnd))
-                            : !NM.IsWindowVisible(w.Hwnd);
+                            ? (w.ParkedWith >= 0 || owedShow || AtParkNow(w.Hwnd))
+                            : owedShow;
                         if (needsShow) toShow.Add(w);
                     }
 
@@ -153,6 +160,7 @@ namespace MultiDesk.Services
                 IntPtr batch = NM.BeginDeferWindowPos(toHide.Count + toShow.Count);
                 foreach (var w in toHide)
                 {
+                    w.HiddenByMultiDesk = true;
                     if (batch != IntPtr.Zero && !NM.IsHungAppWindow(w.Hwnd))
                     {
                         batch = NM.DeferWindowPos(batch, w.Hwnd, IntPtr.Zero, 0, 0, 0, 0,
@@ -163,6 +171,7 @@ namespace MultiDesk.Services
                 }
                 foreach (var w in toShow)
                 {
+                    w.HiddenByMultiDesk = false;
                     if (batch != IntPtr.Zero && !NM.IsHungAppWindow(w.Hwnd))
                     {
                         batch = NM.DeferWindowPos(batch, w.Hwnd, IntPtr.Zero, 0, 0, 0, 0,
@@ -365,6 +374,8 @@ namespace MultiDesk.Services
             if (w == null || w.Hwnd == IntPtr.Zero || !NM.IsWindow(w.Hwnd)) return;
             if (ParkingEnabled && !NM.IsWindowVisible(w.Hwnd))
             {
+                if (!w.HiddenByMultiDesk) { UnparkHidden(w); return; }
+                w.HiddenByMultiDesk = false;
                 Diag.Write(DiagChannels.Track, "shown-again", DiagFormat.Q(w.Title)
                     + " hwnd=" + DiagFormat.H(w.Hwnd) + " desktop=" + w.DesktopIndex
                     + " | found hidden while its desktop is showing, parked-with=" + w.ParkedWith);
@@ -391,11 +402,35 @@ namespace MultiDesk.Services
             Unpark(w);
         }
 
+        // Puts back the geometry of a window its own app hid while it was parked, and leaves it
+        // hidden. The app shows it again later at its real position.
+        private void UnparkHidden(WindowModel w)
+        {
+            if (w.ParkedWith < 0 || NM.IsHungAppWindow(w.Hwnd)) return;
+            int level = w.ParkedWith;
+            if (level == 0)
+                NM.SetWindowPos(w.Hwnd, IntPtr.Zero, w.SavedRect.Left, w.SavedRect.Top,
+                    w.SavedRect.Width, w.SavedRect.Height,
+                    NM.SWP_NOZORDER | NM.SWP_NOOWNERZORDER | NM.SWP_NOACTIVATE);
+            else if (level == 1)
+            {
+                var place = w.SavedPlacement;
+                place.showCmd = NM.SW_HIDE;
+                NM.SetWindowPlacement(w.Hwnd, ref place);
+            }
+            else NM.SetTransitionsDisabled(w.Hwnd, false);
+            w.ParkedWith = -1;
+            DiagPark.Forget(w.Hwnd);
+            Diag.Write(DiagChannels.Track, "left-hidden", DiagFormat.Q(w.Title) + " hwnd=" + DiagFormat.H(w.Hwnd)
+                + " desktop=" + w.DesktopIndex + " level=" + level + " | hidden by its own app while parked");
+        }
+
         // Off-desktop placement for a single window, dispatching to whichever mechanism is active.
         private void ShowWin(WindowModel w)
         {
             if (w == null || w.Hwnd == IntPtr.Zero || !NM.IsWindow(w.Hwnd)) return;
             if (ParkingEnabled) { EnsureOnScreen(w); return; }
+            w.HiddenByMultiDesk = false;
             NM.ShowWindowAsync(w.Hwnd, NM.SW_SHOWNA);
             EnsureOnScreen(w); // rescue a park-territory orphan even in hide mode; a no-op otherwise
         }
@@ -416,7 +451,7 @@ namespace MultiDesk.Services
                     FocusActiveDesktop(ActiveDesktopFocusTarget(IntPtr.Zero, w));
                 }
             }
-            else NM.ShowWindowAsync(w.Hwnd, NM.SW_HIDE);
+            else { w.HiddenByMultiDesk = true; NM.ShowWindowAsync(w.Hwnd, NM.SW_HIDE); }
         }
 
         /// <summary>Repair pass, run by the tracker's heartbeat and after every event: re-park any
@@ -443,7 +478,7 @@ namespace MultiDesk.Services
                 // SetForeground's correction could still be in flight; corrections start from events
                 // and nothing else, and a window already holding focus fires no new ones, so past the
                 // grace window the invariant wins.
-                if (w.Hwnd == fg && Environment.TickCount - _fgEventAt < 600) continue;
+                if (w.Hwnd == fg && Clock.Now - _fgEventAt < 600) continue;
                 if (fgOwner != IntPtr.Zero && w.Hwnd == fgOwner) continue;
                 // On screen although a park was believed to have held: the app reverted it behind our
                 // back, so the mechanism that "held" has in truth been defeated. Escalate one level.

@@ -100,9 +100,9 @@ namespace MultiDesk.Services
                 && Math.Abs(a.Right - b.Right) <= tolerance && Math.Abs(a.Bottom - b.Bottom) <= tolerance;
         }
 
-        public static string Ms(int since)
+        public static string Ms(long since)
         {
-            return (Environment.TickCount - since).ToString(CultureInfo.InvariantCulture) + "ms";
+            return (Clock.Now - since).ToString(CultureInfo.InvariantCulture) + "ms";
         }
     }
 }

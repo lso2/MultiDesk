@@ -64,11 +64,11 @@ namespace MultiDesk.Services
             return best != null ? Clamp(best.Desktop) : -1;
         }
 
-        /// <summary>True when this exact window (same executable and title) has a saved placement,
-        /// up to the last periodic save. WindowTracker admits a hidden window on this match only.</summary>
+        /// <summary>True during the launch period when this exact window (same executable and title)
+        /// has a saved placement. WindowTracker admits a hidden window on this match only.</summary>
         public bool HasPendingPlacementFor(string exePath, string title)
         {
-            if (!_settings.Current.RememberPlacement) return false;
+            if (!_launchRecovery || !_settings.Current.RememberPlacement) return false;
             var list = _settings.Current.Placements;
             if (list == null || list.Count == 0) return false;
             var n = ExeName(exePath);

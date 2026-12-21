@@ -17,7 +17,7 @@ namespace MultiDesk.Services
     public static class PreviewCache
     {
         private static readonly Dictionary<IntPtr, ImageSource> _cache = new Dictionary<IntPtr, ImageSource>();
-        private static readonly Dictionary<IntPtr, int> _stamp = new Dictionary<IntPtr, int>();
+        private static readonly Dictionary<IntPtr, long> _stamp = new Dictionary<IntPtr, long>();
         private const int MaxWidth = 300;
         private const int RefreshMs = 8000; // do not re-snapshot the same window more often than this
 
@@ -35,9 +35,9 @@ namespace MultiDesk.Services
         /// so flipping between desktops does not re-capture the same window on every switch.</summary>
         public static void Capture(IntPtr hwnd)
         {
-            int last;
-            if (_stamp.TryGetValue(hwnd, out last) && Math.Abs(Environment.TickCount - last) < RefreshMs) return;
-            _stamp[hwnd] = Environment.TickCount; // throttle attempts whether or not the capture succeeds
+            long last;
+            if (_stamp.TryGetValue(hwnd, out last) && Math.Abs(Clock.Now - last) < RefreshMs) return;
+            _stamp[hwnd] = Clock.Now; // throttle attempts whether or not the capture succeeds
             try
             {
                 NM.RECT r;

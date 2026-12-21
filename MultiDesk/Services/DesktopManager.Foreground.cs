@@ -18,14 +18,14 @@ namespace MultiDesk.Services
         // One-shot guard: right after focus is placed deliberately, an unrequested grab by a different
         // window is reverted once. Media windows re-assert right after a switch touches them.
         private IntPtr _fgGuardHwnd;
-        private int _fgGuardUntil;
+        private long _fgGuardUntil;
         private bool _fgGuardUsed;
 
         // Suppresses focus-follow for a moment after MultiDesk itself minimizes or closes a window.
         // Windows then hands foreground to whatever it judges is next in line, which is not a choice
         // the user made and must never be read as "the user wants to visit that window's desktop."
-        private int _suppressFocusFollowUntil;
-        public void SuppressFocusFollow() { _suppressFocusFollowUntil = Environment.TickCount + 700; }
+        private long _suppressFocusFollowUntil;
+        public void SuppressFocusFollow() { _suppressFocusFollowUntil = Clock.Now + 700; }
 
         // The window MultiDesk itself most recently parked while it still held the foreground, and
         // when. A desktop switch parks the window the user was focused on while it keeps the
@@ -33,14 +33,14 @@ namespace MultiDesk.Services
         // exactly like a window stuck off screen; recording the park lets that one event be told
         // apart from a real user action and ignored.
         private IntPtr _parkedFgHwnd;
-        private int _parkedFgAt;
-        internal void NoteParkedForeground(IntPtr hwnd) { _parkedFgHwnd = hwnd; _parkedFgAt = Environment.TickCount; }
+        private long _parkedFgAt;
+        internal void NoteParkedForeground(IntPtr hwnd) { _parkedFgHwnd = hwnd; _parkedFgAt = Clock.Now; }
 
         // Timestamps of the last three stuck-driven switches, plus the cooldown gate, for the circuit
         // breaker in SetForeground: four stuck-driven switches inside one second is a feedback loop,
         // never a person.
-        private int _stuckSwitch1, _stuckSwitch2, _stuckSwitch3;
-        private int _stuckCooldownUntil;
+        private long _stuckSwitch1, _stuckSwitch2, _stuckSwitch3;
+        private long _stuckCooldownUntil;
 
         /// <summary>Called by the tracker when a window is being minimized or destroyed, whoever did
         /// it, MultiDesk or the window's own title-bar buttons, which WindowActions cannot see. Only a
@@ -57,7 +57,7 @@ namespace MultiDesk.Services
         // repair only while a correction could still be in flight, and corrections only ever start
         // from an event, so a stale focused window (one whose event long passed) gets repaired like
         // any other instead of holding a permanent exemption.
-        private int _fgEventAt;
+        private long _fgEventAt;
 
         // The window that held the foreground before the current event, kept so a stuck foreground
         // can be classified structurally: a hand-off Windows performed because the previous window
@@ -68,7 +68,7 @@ namespace MultiDesk.Services
         /// <summary>Update the active-window highlight and, optionally, follow focus across desktops.</summary>
         public void SetForeground(IntPtr hwnd)
         {
-            _fgEventAt = Environment.TickCount;
+            _fgEventAt = Clock.Now;
             IntPtr prevFg = _prevFg;
             _prevFg = hwnd;
             WindowModel active = null;
@@ -95,7 +95,7 @@ namespace MultiDesk.Services
             // placed deliberately gets pushed back once, which stops a media window from planting
             // itself in front the moment a switch shows or hides it.
             if (active != null && _fgGuardHwnd != IntPtr.Zero && hwnd != _fgGuardHwnd && !_fgGuardUsed
-                && Environment.TickCount < _fgGuardUntil && NM.IsWindow(_fgGuardHwnd))
+                && Clock.Now < _fgGuardUntil && NM.IsWindow(_fgGuardHwnd))
             {
                 _fgGuardUsed = true;
                 DiagNav.Foreground(hwnd, active.Title, active.DesktopIndex, ActiveIndex,
@@ -144,7 +144,7 @@ namespace MultiDesk.Services
                 // rides along floods the input system. The window MultiDesk itself just parked
                 // while focused is therefore never followed: the switch that parked it already has
                 // a deliberate focus placement in flight, and doing nothing here lets it land.
-                if (hwnd == _parkedFgHwnd && Environment.TickCount - _parkedFgAt < 500)
+                if (hwnd == _parkedFgHwnd && Clock.Now - _parkedFgAt < 500)
                 {
                     DiagNav.Foreground(hwnd, active.Title, active.DesktopIndex, ActiveIndex,
                         DiagNav.OutSelfParkedFg, viaChooser, IntPtr.Zero, state);
@@ -157,7 +157,7 @@ namespace MultiDesk.Services
                 // arriving this hard on the heels of a focused-window park is that hand-off, not a
                 // person, who cannot re-Alt+Tab in a quarter second; it is steered back instead of
                 // followed.
-                if (Environment.TickCount - _parkedFgAt < 250)
+                if (Clock.Now - _parkedFgAt < 250)
                 {
                     var steer = ActiveDesktopFocusTarget(prevFg);
                     DiagNav.Foreground(hwnd, active.Title, active.DesktopIndex, ActiveIndex,
@@ -186,12 +186,12 @@ namespace MultiDesk.Services
                 // them at feedback-loop speed is never right, so during the cooldown they are
                 // answered by steering focus back to the active desktop instead of switching, which
                 // starves any loop instead of feeding it.
-                if (Environment.TickCount < _stuckCooldownUntil)
+                if (Clock.Now < _stuckCooldownUntil)
                 {
                     var t = ActiveDesktopFocusTarget(prevFg);
                     DiagNav.Foreground(hwnd, active.Title, active.DesktopIndex, ActiveIndex,
                         DiagNav.OutBreakerCooldown, viaChooser, t,
-                        state + " cooldown-remaining=" + (_stuckCooldownUntil - Environment.TickCount) + "ms");
+                        state + " cooldown-remaining=" + (_stuckCooldownUntil - Clock.Now) + "ms");
                     FocusActiveDesktop(t);
                     return;
                 }
@@ -205,9 +205,9 @@ namespace MultiDesk.Services
             // successors in a way a hidden window never was, and leaving one focused would send every
             // keystroke to a window no monitor shows, so the foreground is handed straight back to
             // the active desktop instead.
-            if (Environment.TickCount < _suppressFocusFollowUntil)
+            if (Clock.Now < _suppressFocusFollowUntil)
             {
-                string left = " suppress-remaining=" + (_suppressFocusFollowUntil - Environment.TickCount) + "ms";
+                string left = " suppress-remaining=" + (_suppressFocusFollowUntil - Clock.Now) + "ms";
                 if (stuckOffScreen)
                 {
                     var top = ActiveDesktopFocusTarget(prevFg);
@@ -267,18 +267,18 @@ namespace MultiDesk.Services
                 WindowActions.ForceForeground(hwnd);
                 return;
             }
-            if (!stuckOffScreen && Environment.TickCount < _switchGuardUntil)
+            if (!stuckOffScreen && Clock.Now < _switchGuardUntil)
             {
                 DiagNav.Foreground(hwnd, active.Title, active.DesktopIndex, ActiveIndex,
                     DiagNav.OutSwitchGuard, viaChooser, IntPtr.Zero,
-                    state + " guard-remaining=" + (_switchGuardUntil - Environment.TickCount) + "ms");
+                    state + " guard-remaining=" + (_switchGuardUntil - Clock.Now) + "ms");
                 return;
             }
             if (stuckOffScreen)
             {
                 // Trip the breaker on the fourth stuck-driven switch inside one second: a person
                 // switching desktops cannot do that, a feedback loop cannot avoid it.
-                int now = Environment.TickCount;
+                long now = Clock.Now;
                 if (now - _stuckSwitch3 < 1000)
                 {
                     _stuckCooldownUntil = now + 1200;
@@ -302,7 +302,7 @@ namespace MultiDesk.Services
         private void GuardForeground(IntPtr hwnd)
         {
             _fgGuardHwnd = hwnd;
-            _fgGuardUntil = Environment.TickCount + 600;
+            _fgGuardUntil = Clock.Now + 600;
             _fgGuardUsed = false;
         }
 

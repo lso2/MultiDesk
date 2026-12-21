@@ -48,15 +48,15 @@ namespace MultiDesk.Services
             public string Outcome;
             public bool ViaTaskChooser;
             public IntPtr Steered;
-            public int DueTick;
+            public long DueTick;
         }
 
         private static readonly List<Landing> Waiting = new List<Landing>();
-        private static readonly int[] SwitchTicks = new int[PingPongCount];
+        private static readonly long[] SwitchTicks = new long[PingPongCount];
         private static DispatcherTimer _settle;
         private static int _lastActive = -1;
         private static string _switchCause;
-        private static int _switchCauseTick;
+        private static long _switchCauseTick;
 
         /// <summary>The active desktop as of the last heartbeat sample, which the landing check reads
         /// so it needs no reference to the desktop manager.</summary>
@@ -76,7 +76,7 @@ namespace MultiDesk.Services
             {
                 _lastActive = to;
                 _switchCause = cause;
-                _switchCauseTick = Environment.TickCount;
+                _switchCauseTick = Clock.Now;
                 Diag.Write(DiagChannels.Nav, "switch", "desktop=" + from.ToString(CultureInfo.InvariantCulture)
                     + "->" + to.ToString(CultureInfo.InvariantCulture)
                     + " cause=" + cause
@@ -84,12 +84,12 @@ namespace MultiDesk.Services
                     + " activated=" + (activated == IntPtr.Zero ? "none" : DiagFormat.H(activated)));
                 if (from == to) return;
                 for (int i = SwitchTicks.Length - 1; i > 0; i--) SwitchTicks[i] = SwitchTicks[i - 1];
-                SwitchTicks[0] = Environment.TickCount;
-                int oldest = SwitchTicks[SwitchTicks.Length - 1];
-                if (oldest != 0 && Environment.TickCount - oldest < PingPongWindowMs)
+                SwitchTicks[0] = Clock.Now;
+                long oldest = SwitchTicks[SwitchTicks.Length - 1];
+                if (oldest != 0 && Clock.Now - oldest < PingPongWindowMs)
                     DiagBug.Report("desktop-switch-ping-pong", "desktops",
                         PingPongCount.ToString(CultureInfo.InvariantCulture) + " switches within "
-                        + (Environment.TickCount - oldest).ToString(CultureInfo.InvariantCulture)
+                        + (Clock.Now - oldest).ToString(CultureInfo.InvariantCulture)
                         + "ms, last cause=" + cause);
             }
             catch { }
@@ -125,7 +125,7 @@ namespace MultiDesk.Services
                         Outcome = outcome,
                         ViaTaskChooser = viaTaskChooser,
                         Steered = steered,
-                        DueTick = Environment.TickCount + LandingMs
+                        DueTick = Clock.Now + LandingMs
                     });
                 }
                 EnsureTimer();
@@ -151,7 +151,7 @@ namespace MultiDesk.Services
         {
             _lastActive = to;
             _switchCause = cause;
-            _switchCauseTick = Environment.TickCount;
+            _switchCauseTick = Clock.Now;
             if (from == to) return;
             Diag.Write(DiagChannels.Nav, "active-desktop-moved", "desktop="
                 + from.ToString(CultureInfo.InvariantCulture) + "->" + to.ToString(CultureInfo.InvariantCulture)
@@ -164,7 +164,7 @@ namespace MultiDesk.Services
         {
             _lastActive = active;
             _switchCause = "startup-" + reason;
-            _switchCauseTick = Environment.TickCount;
+            _switchCauseTick = Clock.Now;
             if (!Diag.Enabled) return;
             Diag.Write(DiagChannels.Nav, "startup-desktop", "active=" + active.ToString(CultureInfo.InvariantCulture)
                 + " reason=" + reason + " foreground=" + DiagFormat.H(foreground)
@@ -180,7 +180,7 @@ namespace MultiDesk.Services
             if (activeIndex == _lastActive) return;
             int was = _lastActive;
             _lastActive = activeIndex;
-            if (Environment.TickCount - _switchCauseTick < 2000) return; // a switch just recorded it
+            if (Clock.Now - _switchCauseTick < 2000) return; // a switch just recorded it
             DiagBug.Report("desktop-changed-with-no-cause", "desktops",
                 "desktop=" + was.ToString(CultureInfo.InvariantCulture)
                 + "->" + activeIndex.ToString(CultureInfo.InvariantCulture)
@@ -210,7 +210,7 @@ namespace MultiDesk.Services
                 {
                     for (int i = Waiting.Count - 1; i >= 0; i--)
                     {
-                        if (Environment.TickCount - Waiting[i].DueTick < 0) continue;
+                        if (Clock.Now - Waiting[i].DueTick < 0) continue;
                         due.Add(Waiting[i]);
                         Waiting.RemoveAt(i);
                     }

@@ -35,7 +35,7 @@ namespace MultiDesk.Services
         private DispatcherTimer _daily;
         private bool _running;
         private bool _autoWanted;
-        private int _lastCheckTick;
+        private long _lastCheckTick;
         private bool _everChecked;
 
         public event EventHandler Changed;
@@ -87,7 +87,7 @@ namespace MultiDesk.Services
         private void Scheduled()
         {
             if (!_settings.Current.AutoCheckUpdates) return;
-            if (_everChecked && Environment.TickCount - _lastCheckTick < MinimumGapMs)
+            if (_everChecked && Clock.Now - _lastCheckTick < MinimumGapMs)
             {
                 Diag.Detail(DiagChannels.Upd, "check-skipped", "last check was "
                     + DiagFormat.Ms(_lastCheckTick) + " ago, under the one-hour floor");
@@ -102,7 +102,7 @@ namespace MultiDesk.Services
             if (_running) return;
             _running = true;
             _everChecked = true;
-            _lastCheckTick = Environment.TickCount;
+            _lastCheckTick = Clock.Now;
             var dispatcher = Dispatcher.CurrentDispatcher;
             Task.Factory.StartNew(() =>
             {

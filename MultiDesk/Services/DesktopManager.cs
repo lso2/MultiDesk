@@ -37,11 +37,12 @@ namespace MultiDesk.Services
         private DispatcherTimer _placementExpiry;
         private DispatcherTimer _placementSaveTimer;
         private List<PlacementEntry> _pendingPlacements;
-        private int _switchGuardUntil; // ignore focus-follow briefly after a switch, to avoid bouncing back
+        private bool _launchRecovery; // true for the launch period, while hidden windows are recovered
+        private long _switchGuardUntil; // ignore focus-follow briefly after a switch, to avoid bouncing back
         private string _switchCause = "startup"; // what asked for the switch whose visibility pass is running
 
         /// <summary>True briefly after a desktop switch, while async show/hide is still settling.</summary>
-        public bool InSwitchSettle { get { return Environment.TickCount < _switchGuardUntil; } }
+        public bool InSwitchSettle { get { return Clock.Now < _switchGuardUntil; } }
 
         public DesktopManager(SettingsStore settings) { _settings = settings; }
 
@@ -57,6 +58,7 @@ namespace MultiDesk.Services
             _pendingPlacements = (_settings.Current.Placements != null)
                 ? new List<PlacementEntry>(_settings.Current.Placements)
                 : new List<PlacementEntry>();
+            _launchRecovery = true;
 
             // Set before window discovery, which parks every window off the active desktop.
             string reason;
@@ -73,6 +75,7 @@ namespace MultiDesk.Services
             _placementExpiry.Tick += (s, e) =>
             {
                 _placementExpiry.Stop();
+                _launchRecovery = false;
                 if (_pendingPlacements != null) _pendingPlacements.Clear();
             };
             _placementExpiry.Start();
@@ -103,7 +106,7 @@ namespace MultiDesk.Services
         }
 
         // ---- window lifecycle (driven by WindowTracker) --------------------
-        public WindowModel EnsureWindow(IntPtr hwnd, string title, uint pid, string exe)
+        public WindowModel EnsureWindow(IntPtr hwnd, string title, uint pid, string exe, bool recovered)
         {
             WindowModel m;
             if (_byHwnd.TryGetValue(hwnd, out m))
@@ -124,6 +127,7 @@ namespace MultiDesk.Services
                 if (target < 0) target = ActiveIndex;
             }
             m = new WindowModel { Hwnd = hwnd, Title = title, Pid = pid, ExePath = exe, ProfileArg = profile, DesktopIndex = target };
+            m.HiddenByMultiDesk = recovered && !NM.IsWindowVisible(hwnd);
             try { m.Icon = IconCache.ForWindow(hwnd, exe); } catch (Exception ex) { Log.Error("icon resolve", ex); }
             _byHwnd[hwnd] = m;
             DiagOrder.Declare("window-discovered");
@@ -220,7 +224,7 @@ namespace MultiDesk.Services
             try
             {
                 int from = ActiveIndex;
-                _switchGuardUntil = Environment.TickCount + 600; // settle window for focus-follow
+                _switchGuardUntil = Clock.Now + 600; // settle window for focus-follow
                 ActiveIndex = index;
                 for (int i = 0; i < Desktops.Count; i++) Desktops[i].IsActive = (i == index);
                 _switchCause = cause;

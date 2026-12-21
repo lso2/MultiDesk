@@ -19,7 +19,7 @@ namespace MultiDesk.Services
         {
             public long Total;
             public long HeldSinceMirror;
-            public int LastMirrorTick;
+            public long LastMirrorTick;
         }
 
         private const int FreeReports = 5;        // the first reports of a kind always mirror
@@ -49,12 +49,12 @@ namespace MultiDesk.Services
                     }
                     if (!Seen.TryGetValue(key, out e)) { e = new Entry(); Seen[key] = e; }
                     e.Total++;
-                    mirror = e.Total <= FreeReports || Environment.TickCount - e.LastMirrorTick >= RepeatWindowMs;
+                    mirror = e.Total <= FreeReports || Clock.Now - e.LastMirrorTick >= RepeatWindowMs;
                     if (mirror)
                     {
                         held = e.HeldSinceMirror;
                         e.HeldSinceMirror = 0;
-                        e.LastMirrorTick = Environment.TickCount;
+                        e.LastMirrorTick = Clock.Now;
                     }
                     else e.HeldSinceMirror++;
                 }

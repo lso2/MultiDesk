@@ -1,6 +1,11 @@
 # Changelog
 All notable changes to MultiDesk are recorded here. The major number marks a structural shift, the minor number marks a feature set, and the patch number marks fixes. The newest release is listed first.
 
+## [2.11.3] - 2026-12-21
+### Fixed
+- Apps closed to the tray stay in the tray.
+- Alt+Tab switches desktops on computers running longer than 24 days.
+
 ## [2.11.2] - 2026-11-14
 ### Fixed
 - Opening Settings leaves the bar thickness, icon size and memory trim delay at their saved values.

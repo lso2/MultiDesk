@@ -25,7 +25,7 @@ namespace MultiDesk.Services
         private const double SlackShare = 0.25;
 
         private static string _cause;
-        private static int _causeTick;
+        private static long _causeTick;
         private static bool _have;
         private static NM.RECT _rect;
         private static int _thickness;
@@ -40,7 +40,7 @@ namespace MultiDesk.Services
         private static double _pendingWpfWidth, _pendingWpfHeight;
         // When the current burst of readings began. A burst can run past CauseWindowMs before the bar
         // is still, and a cause is judged by its age when the burst began.
-        private static int _burstStartTick;
+        private static long _burstStartTick;
 
         public static void Arm() { DiagChannels.Arm(DiagChannels.Pane); }
 
@@ -50,9 +50,9 @@ namespace MultiDesk.Services
         public static void Declare(string cause)
         {
             if (cause == null || !Diag.Enabled) return;
-            if (_cause == null || Environment.TickCount - _causeTick >= CauseWindowMs) _cause = cause;
+            if (_cause == null || Clock.Now - _causeTick >= CauseWindowMs) _cause = cause;
             else if (_cause.IndexOf(cause, StringComparison.Ordinal) < 0) _cause = Chain(_cause, cause);
-            _causeTick = Environment.TickCount;
+            _causeTick = Clock.Now;
         }
 
         // The chain keeps the newest causes and drops the oldest, so it stays readable and can never
@@ -87,7 +87,7 @@ namespace MultiDesk.Services
                 _settle = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(SettleMs) };
                 _settle.Tick += OnSettled;
             }
-            if (!_settle.IsEnabled) _burstStartTick = Environment.TickCount;
+            if (!_settle.IsEnabled) _burstStartTick = Clock.Now;
             _settle.Stop();
             _settle.Start();
         }
