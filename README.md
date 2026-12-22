@@ -368,7 +368,7 @@ MultiDesk/
 
 ## Contributing
 
-Pull requests are welcome. Contributed code becomes part of MultiDesk and belongs to PlexPixel. [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the terms.
+Pull requests are welcome. See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/your-change`)
@@ -384,14 +384,7 @@ Pull requests are welcome. Contributed code becomes part of MultiDesk and belong
 
 ## License
 
-Copyright (C) 2026 PlexPixel
-
-MultiDesk is source-available under the PlexPixel Community License 1.0. The full text is in [LICENSE](LICENSE), and it is the text that applies.
-
-- **Allowed:** using MultiDesk for free at home and at work, reading the code, building it unmodified, changing a copy for your own personal, non-work use as one person, and forking it to send a pull request.
-- **Not allowed:** using a changed copy for work, publishing, sharing, renaming or selling a copy or a modified version, publishing patches or prompts that make one, using the code in another product, and using AI to turn the code into another product.
-
-The MultiDesk and PlexPixel names and logos are not licensed.
+Copyright (C) 2026 PlexPixel. All rights reserved. See [LICENSE](LICENSE).
 
 ---
 
