@@ -1,6 +1,10 @@
 # Changelog
 All notable changes to MultiDesk are recorded here. The major number marks a structural shift, the minor number marks a feature set, and the patch number marks fixes. The newest release is listed first.
 
+## [2.12.1] - 2026-12-22
+### Changed
+- Removed the build folder path from the program file.
+
 ## [2.12.0] - 2026-12-21
 ### Added
 - Administrator windows move off screen on a desktop switch.
