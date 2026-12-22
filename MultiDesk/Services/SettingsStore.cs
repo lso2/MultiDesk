@@ -32,7 +32,7 @@ namespace MultiDesk.Services
 
         public SettingsStore()
         {
-            _dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MultiDesk");
+            _dir = AppUser.Folder;
             _file = Path.Combine(_dir, "settings.json");
         }
 

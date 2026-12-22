@@ -4,8 +4,8 @@
 ![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4.svg?logo=dotnet&logoColor=white)
 ![C#](https://img.shields.io/badge/C%23-7.3-239120.svg?logo=csharp&logoColor=white)
 ![UI](https://img.shields.io/badge/UI-WPF-1f6feb.svg)
-![Version](https://img.shields.io/badge/Version-2.11.2-success.svg)
-![License](https://img.shields.io/badge/License-GPLv3-blue.svg)
+![Version](https://img.shields.io/badge/Version-2.12.0-success.svg)
+![License](https://img.shields.io/badge/License-Source--available-blue.svg)
 
 A lightweight virtual-desktop sidebar and window manager for Windows. MultiDesk groups your open windows into desktops shown in a bar that autohides on any side of your screen, letting you switch desktops easily and quickly, peek to preview windows on hover, and move or pin apps between desktops. You can create as many desktops as you want, resize the pane, name the desktops, and even move the desktops around with drag and drop. 
 
@@ -158,7 +158,7 @@ Release tags `2.11.0`, `v2.11.0` and `MultiDeskSetup-2.11.0-release` are all rea
 ### Option A: Run a release build
 
 1. Download the latest `MultiDeskSetup-<version>-release.exe` from the Releases page, or build it with Option B
-2. Run the installer. MultiDesk is installed per user with a startup entry and launched when the installer finishes
+2. Run the installer and choose **Install for all users** to manage administrator windows too, or **Install for me only**, which needs no administrator rights. MultiDesk is launched when the installer finishes
 3. The MultiDesk tray icon appears, and the bar is docked to the right edge by default
 
 ### Option B: Build from source
@@ -330,7 +330,7 @@ MultiDesk/
 ├── BUILD.md                   # Build instructions
 └── MultiDesk/
     ├── MultiDesk.csproj       # Project (.NET Framework 4.8, x64, C# 7.3)
-    ├── app.manifest           # Per-monitor DPI, runs without elevation
+    ├── app.manifest           # Per-monitor DPI, starts with the user's rights
     ├── App.xaml(.cs)          # Tray host and service startup
     ├── Interop/
     │   ├── NativeMethods.cs   # All Win32 P/Invoke
@@ -368,6 +368,8 @@ MultiDesk/
 
 ## Contributing
 
+Pull requests are welcome. Contributed code becomes part of MultiDesk and belongs to PlexPixel. [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the terms.
+
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/your-change`)
 3. Make your changes (keep to C# 7.3 and documented Win32 only)
@@ -384,7 +386,12 @@ MultiDesk/
 
 Copyright (C) 2026 PlexPixel
 
-MultiDesk is licensed under the GNU General Public License version 3 (GPL-3.0-only). The full text is in [LICENSE](LICENSE). Sections 15 and 16 of the license disclaim any warranty and limit liability.
+MultiDesk is source-available under the PlexPixel Community License 1.0. The full text is in [LICENSE](LICENSE), and it is the text that applies.
+
+- **Allowed:** using MultiDesk for free at home and at work, reading the code, building it unmodified, changing a copy for your own personal, non-work use as one person, and forking it to send a pull request.
+- **Not allowed:** using a changed copy for work, publishing, sharing, renaming or selling a copy or a modified version, publishing patches or prompts that make one, using the code in another product, and using AI to turn the code into another product.
+
+The MultiDesk and PlexPixel names and logos are not licensed.
 
 ---
 

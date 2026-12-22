@@ -18,7 +18,7 @@ namespace MultiDesk.Services
         {
             try
             {
-                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MultiDesk");
+                var dir = AppUser.Folder;
                 Directory.CreateDirectory(dir);
                 _path = Path.Combine(dir, "debug.log");
                 RollIfLarge();

@@ -77,7 +77,7 @@ namespace MultiDesk.Services
         {
             try
             {
-                using (var key = Registry.CurrentUser.OpenSubKey(PersonalizeKey))
+                using (var key = AppUser.OpenKey(PersonalizeKey, false))
                 {
                     if (key != null)
                     {

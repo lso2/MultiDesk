@@ -36,8 +36,7 @@ namespace MultiDesk.Services
                 + "-" + (Environment.TickCount & 0xFFF).ToString("X3", CultureInfo.InvariantCulture);
             try
             {
-                _folder = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MultiDesk", "logs");
+                _folder = Path.Combine(AppUser.Folder, "logs");
                 Directory.CreateDirectory(_folder);
             }
             catch (Exception ex)

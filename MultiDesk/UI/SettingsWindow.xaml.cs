@@ -280,7 +280,7 @@ namespace MultiDesk.UI
         {
             try
             {
-                using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                using (var key = AppUser.OpenKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
                 {
                     if (key == null) return;
                     if (on)

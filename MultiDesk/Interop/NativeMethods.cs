@@ -152,6 +152,18 @@ namespace MultiDesk.Interop
         [DllImport("user32.dll")]
         public static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
 
+        public const uint WM_SYSCOMMAND = 0x0112;
+        public const int SC_MINIMIZE = 0xF020;
+        public const int SC_MAXIMIZE = 0xF030;
+        public const int SC_RESTORE = 0xF120;
+
+        // The title bar menu's own command. Windows lets it through to an administrator's window, and
+        // refuses ShowWindow, SetWindowPos and SetWindowPlacement there.
+        public static bool SysCommand(IntPtr hWnd, int command)
+        {
+            return PostMessage(hWnd, WM_SYSCOMMAND, (IntPtr)command, IntPtr.Zero);
+        }
+
         [DllImport("user32.dll", SetLastError = true)]
         public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
 

@@ -21,6 +21,7 @@ namespace MultiDesk
         private bool _ownsMutex;
         private WinForms.NotifyIcon _tray;
         private MainWindow _bar;
+        private bool _adminNoticeShown;
 
         public static SettingsStore Settings { get; private set; }
         public static ThemeService Theme { get; private set; }
@@ -31,6 +32,7 @@ namespace MultiDesk
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            AppUser.Read(e.Args);
             Log.Init();
             Log.Info("MultiDesk starting.");
 
@@ -45,6 +47,9 @@ namespace MultiDesk
 
             try
             {
+                if (AdminStart.HandOver()) { Shutdown(); return; }
+                AdminStart.WaitForPrevious(e.Args);
+                AdminStart.AllowTaskbarNotice();
                 if (!ClaimSingleInstance())
                 {
                     Log.Info("Another MultiDesk instance is already running. Exiting.");
@@ -91,6 +96,7 @@ namespace MultiDesk
 
             Desktops = new DesktopManager(Settings);
             Desktops.Initialize();
+            Desktops.AdminWindowRefused += OnAdminWindowRefused;
 
             Tracker = new WindowTracker(Desktops);
             Tracker.Start();
@@ -110,7 +116,7 @@ namespace MultiDesk
             // that failed to start rather than one with nothing to say yet.
             DiagChannels.BootCheck();
 
-            Log.Info("MultiDesk running.");
+            Log.Info("MultiDesk running" + (AdminStart.Elevated ? " with administrator rights." : "."));
         }
 
         private bool ClaimSingleInstance()
@@ -151,6 +157,9 @@ namespace MultiDesk
             menu.Items.Add("Show all windows", null, (s, a) => Dispatcher.Invoke(() => Desktops.ShowAllWindows()));
             menu.Items.Add(new WinForms.ToolStripSeparator());
             menu.Items.Add("Settings", null, (s, a) => Dispatcher.Invoke(ShowSettings));
+            if (!AdminStart.Elevated)
+                menu.Items.Add("Move administrator windows", null, (s, a) => Dispatcher.Invoke(TurnOnAdminWindows));
+            _tray.BalloonTipClicked += (s, a) => Dispatcher.Invoke(TurnOnAdminWindows);
             menu.Items.Add(new WinForms.ToolStripSeparator());
             menu.Items.Add("Exit", null, (s, a) => Dispatcher.Invoke(Shutdown));
             _tray.ContextMenuStrip = menu;
@@ -159,6 +168,27 @@ namespace MultiDesk
             {
                 if (a.Button == WinForms.MouseButtons.Left) Dispatcher.Invoke(ToggleBar);
             };
+        }
+
+        // The refusal can come before the tray icon exists, so the notice waits for the dispatcher.
+        private void OnAdminWindowRefused(string title)
+        {
+            if (AdminStart.Elevated || _adminNoticeShown) return;
+            _adminNoticeShown = true;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_tray == null) return;
+                if (title != null && title.Length > 40) title = title.Substring(0, 40) + "...";
+                string text = "\"" + title + "\" stays on every desktop. " + (AdminStart.NeedsPassword
+                    ? "Click and enter an administrator password to let MultiDesk move it."
+                    : "Click to let MultiDesk move it.");
+                _tray.ShowBalloonTip(15000, "Administrator window", text, WinForms.ToolTipIcon.Info);
+            }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+
+        private void TurnOnAdminWindows()
+        {
+            if (AdminStart.TurnOn()) Shutdown();
         }
 
         private void ToggleBar()
@@ -220,7 +250,7 @@ namespace MultiDesk
 
         private static void OpenLink(string target, string what)
         {
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true }); }
+            try { ShellOpen.Open(target); }
             catch (Exception ex) { Log.Error(what, ex); }
         }
 

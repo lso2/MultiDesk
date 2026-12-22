@@ -19,7 +19,9 @@ The project references framework assemblies only, and no NuGet restore step exis
 - Build `MultiDesk.sln` for x64 first. Release is packaged when it is present and Debug otherwise.
 - Open `Installer.iss` in Inno Setup and press Compile. The setup is written to `MultiDeskSetup-<version>-release.exe` in the `Output` folder beside `app`.
 - The version in the file name, in Add or remove programs and in the setup executable's properties is read from the built executable. The compiler prints the build and version it packaged, and it stops with a message when neither build exists.
-- The setup installs to the per-user app folder without administrator rights, adds a startup entry, and launches MultiDesk.
+- **Install for all users** installs to Program Files and adds a scheduled task that starts MultiDesk with administrator rights for administrators.
+- **Install for me only** installs to the per-user app folder and needs no administrator rights.
+- Both add a startup entry and launch MultiDesk.
 
 `MultiDesk.exe` also runs directly without installing.
 
@@ -43,7 +45,7 @@ An activation switches to the target window's desktop, restores the window when 
 ## Known limitations
 
 - The hover preview of a window on another desktop shows its remembered snapshot, or its icon when no snapshot exists. The live thumbnail is shown for windows on the current desktop.
-- A non-elevated MultiDesk cannot park, hide, or trim windows owned by elevated (administrator) processes. Running MultiDesk elevated removes that limit.
+- MultiDesk installed for one user only starts without the rights to move administrator windows. **Move administrator windows** in the tray menu turns it on: permanently for an administrator, and until MultiDesk exits for a standard user with an administrator password.
 - Docking reserves a strip on the primary monitor.
 
 ## Project layout

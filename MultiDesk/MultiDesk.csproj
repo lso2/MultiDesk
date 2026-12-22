@@ -95,6 +95,9 @@
     <Compile Include="Services\DesktopManager.Startup.cs" />
     <Compile Include="Services\DesktopManager.Visibility.cs" />
     <Compile Include="Services\Clock.cs" />
+    <Compile Include="Services\AdminStart.cs" />
+    <Compile Include="Services\AppUser.cs" />
+    <Compile Include="Services\ShellOpen.cs" />
     <Compile Include="Services\ShellRoutes.cs" />
     <Compile Include="Services\WindowActions.cs" />
     <Compile Include="Services\DockManager.cs" />

@@ -1,6 +1,18 @@
 # Changelog
 All notable changes to MultiDesk are recorded here. The major number marks a structural shift, the minor number marks a feature set, and the patch number marks fixes. The newest release is listed first.
 
+## [2.12.0] - 2026-12-21
+### Added
+- Administrator windows move off screen on a desktop switch.
+- A notice and a tray option turn on moving administrator windows for any account.
+
+### Changed
+- Setup asks whether to install for all users or only for you. Installing only for you needs no administrator rights.
+
+### Fixed
+- Clicking the icon of an administrator window minimizes and restores it.
+- Maximized windows stay maximized on the first desktop switch after launch.
+
 ## [2.11.3] - 2026-12-21
 ### Fixed
 - Apps closed to the tray stay in the tray.

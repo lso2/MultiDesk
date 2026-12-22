@@ -4,8 +4,8 @@
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
-        <!-- asInvoker: MultiDesk never needs elevation. Note that non-elevated MultiDesk cannot
-             show/hide or trim windows owned by elevated (admin) processes. -->
+        <!-- asInvoker: a standard user starts MultiDesk with no prompt. The all-users setup adds a
+             scheduled task that starts it elevated for administrators (Services\AdminStart.cs). -->
         <requestedExecutionLevel level="asInvoker" uiAccess="false" />
       </requestedPrivileges>
     </security>

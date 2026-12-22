@@ -56,13 +56,21 @@ namespace MultiDesk.Services
                 // the window answers again.
                 if (NM.IsHungAppWindow(hwnd))
                 {
-                    NM.ShowWindowAsync(hwnd, NM.IsIconic(hwnd) ? NM.SW_RESTORE : NM.SW_SHOW);
+                    NM.ShowWindowAsync(hwnd, NM.IsIconic(hwnd) ? NM.SW_RESTORE : NM.SW_SHOWNA);
                     NM.SetForegroundWindow(hwnd);
                     return;
                 }
 
-                if (NM.IsIconic(hwnd)) NM.ShowWindow(hwnd, NM.SW_RESTORE);
-                else NM.ShowWindow(hwnd, NM.SW_SHOW);
+                if (NM.IsIconic(hwnd))
+                {
+                    NM.ShowWindow(hwnd, NM.SW_RESTORE);
+                    // Still minimized: an administrator's window refused it. The command restores and
+                    // activates it.
+                    if (NM.IsIconic(hwnd)) { NM.SysCommand(hwnd, NM.SC_RESTORE); return; }
+                }
+                // SW_SHOWNA, never SW_SHOW: Windows replaces a process's first SW_SHOW with the mode the
+                // process was launched in, and "normal" unmaximizes the target window.
+                else NM.ShowWindow(hwnd, NM.SW_SHOWNA);
 
                 if (NM.GetForegroundWindow() == hwnd) return;
                 TakeForeground(hwnd, true);
@@ -128,10 +136,22 @@ namespace MultiDesk.Services
         {
             MultiDesk.App.Desktops?.SuppressFocusFollow();
             DiagPark.Minimized(h, "bar");
-            Safe(h, () => NM.ShowWindow(h, NM.SW_MINIMIZE));
+            Safe(h, () => { NM.ShowWindow(h, NM.SW_MINIMIZE); if (!NM.IsIconic(h)) NM.SysCommand(h, NM.SC_MINIMIZE); });
         }
-        public static void Maximize(IntPtr h) { Safe(h, () => NM.ShowWindow(h, NM.SW_MAXIMIZE)); }
-        public static void Restore(IntPtr h) { Safe(h, () => NM.ShowWindow(h, NM.SW_RESTORE)); }
+        public static void Maximize(IntPtr h)
+        {
+            Safe(h, () => { NM.ShowWindow(h, NM.SW_MAXIMIZE); if (!NM.IsZoomed(h)) NM.SysCommand(h, NM.SC_MAXIMIZE); });
+        }
+        public static void Restore(IntPtr h)
+        {
+            Safe(h, () =>
+            {
+                bool minimized = NM.IsIconic(h), maximized = NM.IsZoomed(h);
+                NM.ShowWindow(h, NM.SW_RESTORE);
+                if ((minimized && NM.IsIconic(h)) || (!minimized && maximized && NM.IsZoomed(h)))
+                    NM.SysCommand(h, NM.SC_RESTORE);
+            });
+        }
         public static void Close(IntPtr h)
         {
             MultiDesk.App.Desktops?.SuppressFocusFollow();

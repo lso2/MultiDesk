@@ -17,6 +17,11 @@ namespace MultiDesk.Services
     /// </summary>
     public sealed partial class DesktopManager
     {
+        private const int AccessDenied = 5;
+
+        /// <summary>An administrator's window stayed on screen, with its title. Raised once per window.</summary>
+        public event Action<string> AdminWindowRefused;
+
         private bool ParkingEnabled { get { return _settings.Current.AltTabAllDesktops; } }
 
         // Everything at or below OffscreenY is "parked territory": far below every monitor, in the
@@ -241,8 +246,11 @@ namespace MultiDesk.Services
                     // process under this or any other mechanism. Logged once, with the error Windows gave.
                     int err = Marshal.GetLastWin32Error();
                     if (_parkRefused.Add(w.Hwnd))
+                    {
+                        if (err == AccessDenied) AdminWindowRefused?.Invoke(w.Title);
                         Log.Info("Park refused for \"" + (w.Title ?? "") + "\": SetWindowPos returned false, Win32 error "
                             + err + ".");
+                    }
                     DiagPark.Refused(w, "setwindowpos-returned-false error=" + err);
                     return;
                 }
